@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AdityaFlix — Music Player</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="bg-[#050505] text-white h-screen flex flex-col overflow-hidden select-none">
+
+  <!-- Hidden YouTube Player Container -->
+  <div id="yt-player-container" class="hidden">
+    <div id="yt-player"></div>
+  </div>
+  <audio id="audio-player" preload="metadata"></audio>
+
+  <!-- Main Layout -->
+  <div class="flex flex-1 overflow-hidden">
+    <!-- Sidebar -->
+    <aside class="w-64 bg-[#0b0b0b] border-r border-white/10 p-4 flex flex-col gap-4 hidden md:flex">
+      <div class="flex items-center gap-2 px-2">
+        <i class="fa-solid fa-wave-square text-[#00ff88] text-2xl"></i>
+        <h1 class="text-xl font-bold tracking-wide">Aditya<span class="text-[#00ff88]">Flix</span></h1>
+      </div>
+
+      <nav class="flex flex-col gap-1">
+        <button id="btn-all-songs" class="nav-btn active">
+          <i class="fa-solid fa-house w-5"></i> All Songs
+        </button>
+        <button id="btn-open-add-song" class="nav-btn">
+          <i class="fa-solid fa-circle-plus w-5 text-[#00ff88]"></i> Add Song / YT
+        </button>
+        <button id="btn-open-add-playlist" class="nav-btn">
+          <i class="fa-solid fa-folder-plus w-5"></i> New Playlist
+        </button>
+      </nav>
+
+      <div class="border-t border-white/10 pt-3 flex-1 overflow-y-auto">
+        <p class="text-xs uppercase tracking-wider text-white/40 px-2 mb-2">Playlists</p>
+        <div id="playlist-list" class="flex flex-col gap-1"></div>
+      </div>
+    </aside>
+
+    <!-- Content Area -->
+    <main class="flex-1 overflow-y-auto p-6 pb-28">
+      <!-- Header -->
+      <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <div>
+          <h2 id="view-title" class="text-2xl font-bold">All Songs</h2>
+          <p id="view-subtitle" class="text-sm text-white/50">Play from your library or add any YouTube link</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-edit-playlist" class="hidden px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-sm">
+            <i class="fa-solid fa-pen mr-1"></i> Edit
+          </button>
+          <button id="btn-delete-playlist" class="hidden px-3 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/40 text-red-400 text-sm">
+            <i class="fa-solid fa-trash mr-1"></i> Delete
+          </button>
+        </div>
+      </div>
+
+      <!-- Songs Grid -->
+      <div id="songs-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5"></div>
+    </main>
+  </div>
+
+  <!-- Spotify-Style Bottom Player Bar -->
+  <footer class="glass-bar fixed bottom-0 left-0 right-0 h-20 px-4 md:px-6 flex items-center justify-between gap-4 z-40">
+    <!-- Now Playing Info -->
+    <div class="flex items-center gap-3 w-1/4 min-w-[160px]">
+      <img id="np-cover" src="" alt="Cover" class="w-12 h-12 rounded-lg object-cover bg-white/10" />
+      <div class="truncate">
+        <p id="np-title" class="text-sm font-semibold truncate">Nothing Playing</p>
+        <p id="np-artist" class="text-xs text-white/50 truncate">Pick a song to start</p>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="flex flex-col items-center gap-1 flex-1 max-w-xl">
+      <div class="flex items-center gap-5">
+        <button id="btn-shuffle" class="ctrl-btn" title="Shuffle">
+          <i class="fa-solid fa-shuffle"></i>
+        </button>
+        <button id="btn-prev" class="ctrl-btn" title="Previous">
+          <i class="fa-solid fa-backward-step text-lg"></i>
+        </button>
+        <button id="btn-play-pause" class="w-10 h-10 rounded-full bg-[#00ff88] text-black flex items-center justify-center hover:scale-105 transition">
+          <i class="fa-solid fa-play"></i>
+        </button>
+        <button id="btn-next" class="ctrl-btn" title="Next">
+          <i class="fa-solid fa-forward-step text-lg"></i>
+        </button>
+        <button id="btn-loop" class="ctrl-btn relative" title="Loop: Off">
+          <i class="fa-solid fa-repeat"></i>
+          <span id="loop-badge" class="hidden absolute -top-1 -right-2 text-[9px] font-bold bg-[#00ff88] text-black rounded-full px-1">1</span>
+        </button>
+      </div>
+      <!-- Progress Bar -->
+      <div class="flex items-center gap-2 w-full text-[11px] text-white/50">
+        <span id="time-current">0:00</span>
+        <input id="seek-bar" type="range" min="0" max="100" value="0" class="flex-1 accent-[#00ff88] h-1 cursor-pointer" />
+        <span id="time-total">0:00</span>
+      </div>
+    </div>
+
+    <!-- Volume -->
+    <div class="hidden sm:flex items-center gap-2 w-1/4 justify-end">
+      <i class="fa-solid fa-volume-high text-white/60 text-sm"></i>
+      <input id="volume-bar" type="range" min="0" max="1" step="0.01" value="0.8" class="w-24 accent-[#00ff88] h-1 cursor-pointer" />
+    </div>
+  </footer>
+
+  <!-- Modal: Add Song (YouTube or MP3 URL) -->
+  <div id="modal-add-song" class="modal hidden">
+    <div class="modal-card">
+      <h3 class="text-lg font-bold mb-4">Add Song</h3>
+      <form id="form-add-song" class="flex flex-col gap-3">
+        <input id="song-title" type="text" placeholder="Song Title" required class="input-field" />
+        <input id="song-artist" type="text" placeholder="Artist Name" class="input-field" />
+        <input id="song-yt-url" type="url" placeholder="YouTube Link (auto-grabs thumbnail)" class="input-field" />
+        <p class="text-xs text-white/40 text-center">— OR upload audio directly —</p>
+        <input id="song-file" type="file" accept="audio/*" class="input-field text-xs" />
+        <input id="song-cover-file" type="file" accept="image/*" class="input-field text-xs" title="Optional Custom Cover" />
+        <div class="flex justify-end gap-2 mt-2">
+          <button type="button" class="btn-cancel" data-close="modal-add-song">Cancel</button>
+          <button type="submit" class="btn-primary">Save Song</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Create / Edit Playlist -->
+  <div id="modal-playlist" class="modal hidden">
+    <div class="modal-card">
+      <h3 id="playlist-modal-title" class="text-lg font-bold mb-4">New Playlist</h3>
+      <form id="form-playlist" class="flex flex-col gap-3">
+        <input id="playlist-name" type="text" placeholder="Playlist Name" required class="input-field" />
+        <input id="playlist-desc" type="text" placeholder="Short description" class="input-field" />
+        <div class="flex justify-end gap-2 mt-2">
+          <button type="button" class="btn-cancel" data-close="modal-playlist">Cancel</button>
+          <button type="submit" class="btn-primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://www.youtube.com/iframe_api"></script>
+  <script src="supabase.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
