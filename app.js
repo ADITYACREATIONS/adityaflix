@@ -166,6 +166,18 @@ function handleTrackEnded() {
   }
 }
 
+function handleCoverError(img, ytId) {
+  if (img.dataset.fallbackStep === 'hq' && ytId) {
+    img.dataset.fallbackStep = 'default';
+    img.src = DEFAULT_COVER;
+    return;
+  }
+  if (img.dataset.fallbackStep !== 'svg') {
+    img.dataset.fallbackStep = 'svg';
+    img.src = FALLBACK_COVER;
+  }
+}
+
 audio.addEventListener('ended', handleTrackEnded);
 
 function updatePlayPauseIcon() {
